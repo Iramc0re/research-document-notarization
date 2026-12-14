@@ -31,7 +31,8 @@
   </section>
 
   <nav class="tabs">
-    <button data-tab="register" class="active">Register</button>
+    <button data-tab="home" class="active">Home</button>
+    <button data-tab="register">Register</button>
     <button data-tab="verify">Verify</button>
     <button data-tab="version">New version</button>
     <button data-tab="batch">Project batch</button>
@@ -43,7 +44,31 @@
 
   <main>
     <!-- REGISTER -->
-    <section id="tab-register" class="panel active">
+    <section id="tab-home" class="panel active">
+      <div class="hero">
+        <h2>Proof of existence and integrity for research</h2>
+        <p>Register the SHA-256 fingerprint of a paper, dataset, invention disclosure or trained model on Ethereum. Anyone can later check that a copy is unmodified and when it existed. The file itself never leaves your computer.</p>
+        <div class="row">
+          <button class="primary" data-goto="verify">Verify a document (no wallet needed)</button>
+          <button data-goto="register">Register a document</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="num" id="homeTotal">–</span><span class="label">records on-chain</span></div>
+        <div class="stat"><span class="num small" id="homeNetwork">–</span><span class="label">network</span></div>
+        <div class="stat"><span class="num small" id="homeContract">–</span><span class="label">contract (verified source)</span></div>
+      </div>
+      <h3>How it works</h3>
+      <div class="steps">
+        <div><b>1 · Hash locally</b><span>Your browser computes the SHA-256 of the file. Change one character and the hash changes completely.</span></div>
+        <div><b>2 · Register</b><span>The hash, your address and the block time are stored by the ResearchNotary smart contract. Duplicates are rejected.</span></div>
+        <div><b>3 · Verify anytime</b><span>Anyone re-hashes a copy and checks it on-chain, for free, without trusting any authority.</span></div>
+      </div>
+      <h3>Recent registrations</h3>
+      <div id="homeActivity"><p class="hint">Loading…</p></div>
+    </section>
+
+    <section id="tab-register" class="panel">
       <h2>Register a document</h2>
       <p class="hint">The file is hashed with SHA-256 inside your browser. Only the 32-byte hash is sent to the blockchain.</p>
       <div class="drop" data-target="regFile">
