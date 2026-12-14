@@ -1,0 +1,27 @@
+{
+  "name": "research-notary",
+  "version": "1.0.0",
+  "description": "Research Document Notarization DApp",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "test": "node scripts/compile.js && node test/notary.test.js",
+    "chain": "node scripts/local-chain.js",
+    "start": "node scripts/serve.js",
+    "deploy:sepolia": "node scripts/deploy-sepolia.js",
+    "gas": "node scripts/gas-report.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.2",
+    "@openzeppelin/merkle-tree": "^1.0.8",
+    "dotenv": "^18.0.10",
+    "ethers": "^6.17.0",
+    "ganache": "^7.9.2",
+    "solc": "^0.8.24"
+  }
+}

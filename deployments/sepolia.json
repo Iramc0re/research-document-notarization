@@ -1,0 +1,9 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "address": "0x1E26A98EDFBb7A0db8149FD23a9373860e1b69E9",
+  "tx": "0x5c7a9214225510782fda1a0ba00279869f59c6497d989688aa9af0a8821bb603",
+  "deployer": "0x7b4b9517998f1db06e2004B6Cc14314045FF414f",
+  "deployedWith": "Remix IDE + MetaMask",
+  "date": "2026-12-14"
+}
