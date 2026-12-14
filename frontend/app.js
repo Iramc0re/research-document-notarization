@@ -10,6 +10,12 @@ const EXPLORERS = { 1n: "https://etherscan.io", 11155111n: "https://sepolia.ethe
 const DEPLOYED = { 11155111n: "0x1E26A98EDFBb7A0db8149FD23a9373860e1b69E9" };
 const NETWORK_NAMES = { 1n: "Ethereum Mainnet", 11155111n: "Sepolia testnet", 17000n: "Holesky testnet", 1337n: "Local (Ganache)", 31337n: "Local (Hardhat)" };
 
+// Read-only access without a wallet: anyone can verify a document.
+// URL parameters ?rpc=…&contract=… override these (used for local testing).
+const params = new URLSearchParams(location.search);
+const READ_RPC = params.get("rpc") || "https://ethereum-sepolia-rpc.publicnode.com";
+const READ_CONTRACT = params.get("contract") || DEPLOYED[11155111n];
+
 let provider, signer, contract, account, chainId;
 const state = { regHash: null, verNewHash: null, batch: null, cr: null, model: {} };
 const KIND = ["File", "Batch", "ML model"];
@@ -83,14 +89,18 @@ function explain(err) {
 }
 
 function needContract() {
-  if (!contract) { toast("Connect MetaMask and set the contract address first."); return false; }
+  if (!contract) { toast("Still connecting to the blockchain… try again in a moment, or connect MetaMask."); return false; }
   return true;
+}
+function needSigner() {
+  if (!signer) { toast("Connect MetaMask to send transactions. Verifying works without a wallet."); return false; }
+  return needContract();
 }
 
 // Dry-run with eth_call first so a revert comes back with a readable reason,
 // then send the real transaction through MetaMask.
 async function send(outId, label, method, args) {
-  if (!needContract()) return null;
+  if (!needSigner()) return null;
   try {
     show(outId, "info", `${label}: checking…`);
     await contract[method].staticCall(...args);
@@ -114,11 +124,35 @@ async function connect() {
   signer = await provider.getSigner();
   account = await signer.getAddress();
   chainId = (await provider.getNetwork()).chainId;
+  if (!DEPLOYED[chainId] && !localStorage.getItem("rn.contract." + chainId) && !params.get("contract")) {
+    try {   // offer to switch MetaMask to Sepolia, where the contract lives
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
+      return; // the page reloads on chainChanged
+    } catch { toast("Switch MetaMask to the Sepolia test network to use the deployed contract.", 6000); }
+  }
   $("account").textContent = short(account);
   $("netName").textContent = NETWORK_NAMES[chainId] || `chain ${chainId}`;
   $("connectBtn").textContent = "Connected";
-  const saved = localStorage.getItem("rn.contract." + chainId) || DEPLOYED[chainId];
+  const saved = params.get("contract") || localStorage.getItem("rn.contract." + chainId) || DEPLOYED[chainId];
   if (saved) { $("contractAddr").value = saved; await useContract(saved); }
+  loadHome();
+}
+
+async function initReadOnly() {
+  try {
+    const p = new ethers.JsonRpcProvider(READ_RPC);
+    const cid = (await p.getNetwork()).chainId;
+    if (signer) return;                       // wallet connected meanwhile
+    provider = p; chainId = cid;
+    contract = new ethers.Contract(READ_CONTRACT, window.NOTARY.abi, provider);
+    $("contractAddr").value = READ_CONTRACT;
+    $("netName").textContent = (NETWORK_NAMES[chainId] || `chain ${chainId}`) + " · read-only";
+    $("account").textContent = "no wallet";
+    refreshTotal(); loadHome();
+  } catch (e) {
+    $("netName").textContent = "offline";
+    show("homeActivity", "bad", "Could not reach the blockchain. Connect MetaMask to continue.");
+  }
 }
 
 async function useContract(addr) {
@@ -165,6 +199,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "mine") loadMine();
+  if (b.dataset.tab === "home") loadHome();
 });
 document.querySelectorAll(".drop").forEach(d => {
   d.addEventListener("dragover", () => d.classList.add("over"));
@@ -287,7 +322,7 @@ $("proofCheckBtn").onclick = async () => {
 
 // Commit-reveal
 $("crFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f || !signer) { if (!signer) toast("Connect MetaMask first."); return; }
+  const f = e.target.files[0]; if (!f || !signer) { if (!signer) toast("Connect MetaMask first: the commitment includes your address."); return; }
   const hash = await sha256(f);
   const key = "rn.salt." + account + "." + hash;
   const salt = localStorage.getItem(key) || ethers.hexlify(ethers.randomBytes(32));
@@ -315,6 +350,7 @@ $("crRevealBtn").onclick = async () => {
 // My documents
 async function loadMine() {
   if (!contract) return;
+  if (!account) { $("mineTable").querySelector("tbody").innerHTML = "<tr><td colspan=5>Connect MetaMask to see the documents registered from your account.</td></tr>"; return; }
   const tb = $("mineTable").querySelector("tbody");
   tb.innerHTML = "<tr><td colspan=5>Loading…</td></tr>";
   try {
@@ -364,7 +400,7 @@ $("mVerBtn").onclick = async () => {
 
 // Co-authors (EIP-712)
 $("caSignBtn").onclick = async () => {
-  if (!needContract()) return;
+  if (!needSigner()) return;
   const docHash = $("caSignHash").value.trim(), owner = $("caSignOwner").value.trim();
   if (!ethers.isHexString(docHash, 32) || !ethers.isAddress(owner)) { toast("Enter the document hash and the owner's address."); return; }
   try {
@@ -380,3 +416,31 @@ $("caAddBtn").onclick = async () => {
   const rc = await send("caOut", "Adding co-author", "addCoAuthor", [docHash, addr, sig]);
   if (rc) show("caOut", "ok", `<span class="big">✓ Co-author added</span>${addrLink(addr)} is now listed on <code>${short(docHash)}</code><br>Transaction ${txLink(rc.hash)}`);
 };
+
+// Home: live stats and recent registrations read from contract events
+async function loadHome() {
+  if (!contract) return;
+  const addr = await contract.getAddress();
+  $("homeContract").innerHTML = explorer() ? `<a href="${explorer()}/address/${addr}#code" target="_blank" rel="noopener">${short(addr)}</a>` : `<code>${short(addr)}</code>`;
+  $("homeNetwork").textContent = NETWORK_NAMES[chainId] || `chain ${chainId}`;
+  try { $("homeTotal").textContent = (await contract.totalDocuments()).toString(); } catch {}
+  try {
+    const latest = await provider.getBlockNumber();
+    let events = [];
+    for (let i = 0, to = latest; i < 6 && events.length < 8 && to > 0; i++, to -= 10000) {
+      const from = Math.max(0, to - 9999);
+      events = (await contract.queryFilter(contract.filters.DocumentRegistered(), from, to)).concat(events);
+    }
+    events = events.slice(-8).reverse();
+    if (!events.length) { $("homeActivity").innerHTML = `<p class="hint">No registrations in the last ~60,000 blocks.</p>`; return; }
+    $("homeActivity").innerHTML = `<table><thead><tr><th>Title</th><th>Document hash</th><th>Owner</th><th>Registered</th><th></th></tr></thead><tbody>${
+      events.map(ev => `<tr><td>${esc(ev.args.title)}</td><td><code title="${ev.args.docHash}">${short(ev.args.docHash)}</code></td>
+        <td>${addrLink(ev.args.owner)}</td><td>${fmtTime(ev.args.timestamp)}</td><td>${txLink(ev.transactionHash)}</td></tr>`).join("")}</tbody></table>`;
+  } catch (e) {
+    $("homeActivity").innerHTML = `<p class="hint">Recent activity is unavailable from this network provider (${esc(e.shortMessage || e.message)}).</p>`;
+  }
+}
+document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => document.querySelector(`.tabs button[data-tab=${b.dataset.goto}]`).click());
+
+// Start in read-only mode; connecting MetaMask upgrades to full access.
+if (window.ethereum?.selectedAddress) connect().catch(() => initReadOnly()); else initReadOnly();

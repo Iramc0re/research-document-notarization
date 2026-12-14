@@ -15,7 +15,8 @@ Only the hash goes on-chain, so the document stays private.
 | Deployment tx | [`0x5c7a9214…8821bb603`](https://sepolia.etherscan.io/tx/0x5c7a9214225510782fda1a0ba00279869f59c6497d989688aa9af0a8821bb603) |
 | Deployed with | Remix IDE + MetaMask, 14 Dec 2026 |
 
-The web app picks this address automatically when MetaMask is on Sepolia.
+**Live web app:** https://iramc0re.github.io/research-document-notarization/
+(Verify works without a wallet; connect MetaMask on Sepolia to register.)
 
 ## Features
 

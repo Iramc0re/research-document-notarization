@@ -22,12 +22,13 @@ const PROOF = path.join(require("os").tmpdir(), "notary-proof.json");
     };
     window.ethereum = { isMetaMask: true, request: ({ method, params }) => rpc(method, params), on() {} };
   });
-  await page.goto("http://localhost:8080");
+  await page.goto("http://localhost:8080/?rpc=http://127.0.0.1:8545&contract=0x5FbDB2315678afecb367f032d93F642f64180aa3");
   await page.click("#connectBtn"); await page.waitForTimeout(800);
   await page.fill("#contractAddr", "0x5FbDB2315678afecb367f032d93F642f64180aa3"); await page.click("#useContractBtn"); await page.waitForTimeout(800);
   const step = async (name) => { await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SS, name + ".png"), fullPage: true }); };
   const txt = async s => (await page.textContent(s)).replace(/\s+/g, " ").trim();
 
+  await page.click("[data-tab=register]");
   await page.setInputFiles("#regFile", F("paper.txt")); await page.waitForTimeout(300);
   await page.click("#regBtn"); await page.waitForSelector("#regOut .ok, #regOut .bad"); await step("01_register");
   console.log("register:", await txt("#regOut"));
