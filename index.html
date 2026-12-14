@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResearchNotary · Research Document Notarization</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">RN</div>
+      <div>
+        <h1>ResearchNotary</h1>
+        <p>Prove a research document existed and has not changed, without uploading it.</p>
+      </div>
+    </div>
+    <button id="connectBtn" class="primary">Connect MetaMask</button>
+  </header>
+
+  <section class="statusbar">
+    <div><span class="label">Network</span><span id="netName">not connected</span></div>
+    <div><span class="label">Account</span><span id="account" class="mono">–</span></div>
+    <div class="grow">
+      <span class="label">Contract</span>
+      <input id="contractAddr" class="mono" placeholder="0x… deployed ResearchNotary address">
+      <button id="useContractBtn">Use</button>
+      <button id="deployBtn" title="Deploy a fresh copy of the contract from this page">Deploy new</button>
+    </div>
+    <div><span class="label">Registered</span><span id="totalDocs">–</span></div>
+  </section>
+
+  <nav class="tabs">
+    <button data-tab="register" class="active">Register</button>
+    <button data-tab="verify">Verify</button>
+    <button data-tab="version">New version</button>
+    <button data-tab="batch">Project batch</button>
+    <button data-tab="model">ML model provenance</button>
+    <button data-tab="commit">Private (commit-reveal)</button>
+    <button data-tab="coauthor">Co-authors</button>
+    <button data-tab="mine">My documents</button>
+  </nav>
+
+  <main>
+    <!-- REGISTER -->
+    <section id="tab-register" class="panel active">
+      <h2>Register a document</h2>
+      <p class="hint">The file is hashed with SHA-256 inside your browser. Only the 32-byte hash is sent to the blockchain.</p>
+      <div class="drop" data-target="regFile">
+        <input type="file" id="regFile">
+        <span>Drop a file here or click to choose</span>
+      </div>
+      <div class="hashline"><span class="label">SHA-256</span><code id="regHash">–</code></div>
+      <label>Title <input id="regTitle" placeholder="e.g. Thesis chapter 3 draft"></label>
+      <button id="regBtn" class="primary" disabled>Register on blockchain</button>
+      <div id="regOut" class="out"></div>
+    </section>
+
+    <!-- VERIFY -->
+    <section id="tab-verify" class="panel">
+      <h2>Verify a document</h2>
+      <p class="hint">Anyone can do this. Re-hash a copy of the file and check it against the chain. Verification is a free read-only call.</p>
+      <div class="drop" data-target="verFile">
+        <input type="file" id="verFile">
+        <span>Drop the copy to check, or paste a hash below</span>
+      </div>
+      <label>Hash <input id="verHash" class="mono" placeholder="0x…"></label>
+      <button id="verBtn" class="primary">Verify</button>
+      <div id="verOut" class="out"></div>
+    </section>
+
+    <!-- NEW VERSION -->
+    <section id="tab-version" class="panel">
+      <h2>Register a new version</h2>
+      <p class="hint">Links a revised document to the previous one you registered, building a tamper-proof version history.</p>
+      <label>Previous version hash <input id="verPrev" class="mono" placeholder="0x…"></label>
+      <div class="drop" data-target="verNewFile">
+        <input type="file" id="verNewFile">
+        <span>Drop the new version</span>
+      </div>
+      <div class="hashline"><span class="label">SHA-256</span><code id="verNewHash">–</code></div>
+      <label>Title <input id="verNewTitle" placeholder="e.g. Thesis chapter 3 v2"></label>
+      <button id="verNewBtn" class="primary" disabled>Register new version</button>
+      <div id="verNewOut" class="out"></div>
+    </section>
+
+    <!-- BATCH -->
+    <section id="tab-batch" class="panel">
+      <h2>Notarize a whole research project</h2>
+      <p class="hint">Select all files of a project (paper, dataset, code, trained model). They are combined into one Merkle root, so a single transaction notarizes every file. Download the proof file and keep it; it proves any one file belongs to the batch.</p>
+      <div class="drop" data-target="batchFiles">
+        <input type="file" id="batchFiles" multiple>
+        <span>Drop several files</span>
+      </div>
+      <table id="batchTable" class="hidden"><thead><tr><th>File</th><th>SHA-256</th></tr></thead><tbody></tbody></table>
+      <div class="hashline"><span class="label">Merkle root</span><code id="batchRoot">–</code></div>
+      <label>Title <input id="batchTitle" placeholder="e.g. Crop disease CNN: paper + data + model"></label>
+      <div class="row">
+        <button id="batchBtn" class="primary" disabled>Register batch</button>
+        <button id="batchProofBtn" disabled>Download proof file</button>
+      </div>
+      <div id="batchOut" class="out"></div>
+
+      <h3>Check one file against a batch</h3>
+      <div class="row">
+        <label class="grow">Proof file (.json) <input type="file" id="proofFile" accept=".json"></label>
+        <label class="grow">File to check <input type="file" id="proofCheckFile"></label>
+      </div>
+      <button id="proofCheckBtn">Check file</button>
+      <div id="proofOut" class="out"></div>
+    </section>
+
+    <!-- COMMIT REVEAL -->
+    <section id="tab-commit" class="panel">
+      <h2>Private registration (commit-reveal)</h2>
+      <p class="hint">A normal registration is visible in the mempool before it is mined, so someone could copy the hash and register it first. Here you first publish a sealed commitment. At least one block later you reveal the hash. Your record keeps the commit time, and nobody else can use your commitment.</p>
+      <div class="drop" data-target="crFile">
+        <input type="file" id="crFile">
+        <span>Drop the document</span>
+      </div>
+      <div class="hashline"><span class="label">SHA-256</span><code id="crHash">–</code></div>
+      <div class="hashline"><span class="label">Secret salt</span><code id="crSalt">–</code></div>
+      <div class="hashline"><span class="label">Commitment</span><code id="crCommit">–</code></div>
+      <label>Title <input id="crTitle" placeholder="e.g. Invention disclosure"></label>
+      <div class="row">
+        <button id="crCommitBtn" class="primary" disabled>1. Commit</button>
+        <button id="crRevealBtn" disabled>2. Reveal</button>
+      </div>
+      <p class="hint">The salt is saved in this browser until you reveal. Do not clear site data in between.</p>
+      <div id="crOut" class="out"></div>
+    </section>
+
+    <!-- ML MODEL -->
+    <section id="tab-model" class="panel">
+      <h2>Notarize a trained ML model and what produced it</h2>
+      <p class="hint">Records the hash of the model weights together with the dataset, the training config and the git commit of the training code. Later anyone can prove this exact model was trained from these inputs and existed before a paper claimed it.</p>
+      <div class="grid3">
+        <div class="drop" data-target="mWeights"><input type="file" id="mWeights"><span>Model weights (.pt, .h5, .onnx…)</span></div>
+        <div class="drop" data-target="mData"><input type="file" id="mData"><span>Dataset (file or archive)</span></div>
+        <div class="drop" data-target="mCfg"><input type="file" id="mCfg"><span>Config / hyper-parameters</span></div>
+      </div>
+      <div class="hashline"><span class="label">Model</span><code id="mWeightsHash">–</code></div>
+      <div class="hashline"><span class="label">Dataset</span><code id="mDataHash">–</code></div>
+      <div class="hashline"><span class="label">Config</span><code id="mCfgHash">–</code></div>
+      <div class="row">
+        <label class="grow">Code commit (git rev-parse HEAD) <input id="mCommit" class="mono" placeholder="40 hex characters"></label>
+        <label class="grow">Reported metrics <input id="mMetrics" placeholder="e.g. accuracy=0.94, F1=0.92"></label>
+      </div>
+      <label>Title <input id="mTitle" placeholder="e.g. Crop disease CNN v1"></label>
+      <div class="row">
+        <button id="mRegBtn" class="primary">Register model</button>
+        <button id="mVerBtn">Verify these files</button>
+      </div>
+      <div id="mOut" class="out"></div>
+    </section>
+
+    <!-- CO-AUTHORS -->
+    <section id="tab-coauthor" class="panel">
+      <h2>Co-author signatures (EIP-712)</h2>
+      <p class="hint">Nobody can be listed as a co-author without their consent. The co-author signs a typed message in MetaMask (free, no transaction). The owner then submits that signature and the contract checks it.</p>
+      <h3>Step 1 · Co-author signs</h3>
+      <div class="row">
+        <label class="grow">Document hash <input id="caSignHash" class="mono" placeholder="0x…"></label>
+        <label class="grow">Owner address <input id="caSignOwner" class="mono" placeholder="0x…"></label>
+      </div>
+      <button id="caSignBtn">Sign as co-author</button>
+      <div id="caSignOut" class="out"></div>
+      <h3>Step 2 · Owner adds the co-author</h3>
+      <div class="row">
+        <label class="grow">Document hash <input id="caHash" class="mono" placeholder="0x…"></label>
+        <label class="grow">Co-author address <input id="caAddr" class="mono" placeholder="0x…"></label>
+      </div>
+      <label>Signature <input id="caSig" class="mono" placeholder="0x… from step 1"></label>
+      <button id="caAddBtn" class="primary">Add co-author</button>
+      <div id="caOut" class="out"></div>
+    </section>
+
+    <!-- MINE -->
+    <section id="tab-mine" class="panel">
+      <h2>My documents</h2>
+      <button id="mineBtn">Refresh</button>
+      <table id="mineTable"><thead><tr><th>Title</th><th>Hash</th><th>Type</th><th>Registered</th><th>Versions</th></tr></thead><tbody></tbody></table>
+    </section>
+  </main>
+
+  <footer>BAI505A CCA-2 · Problem 13: Research Document Notarization · Contract source in <code>contracts/ResearchNotary.sol</code></footer>
+
+  <div id="toast"></div>
+  <script src="vendor/ethers.umd.min.js"></script>
+  <script src="contract.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
