@@ -132,7 +132,8 @@ async function connect() {
   }
   $("account").textContent = short(account);
   $("netName").textContent = NETWORK_NAMES[chainId] || `chain ${chainId}`;
-  $("connectBtn").textContent = "Connected";
+  $("connectBtn").textContent = short(account).replace(/….*/, "…" + account.slice(-4));
+  $("connectBtn").classList.add("connected");
   const saved = params.get("contract") || localStorage.getItem("rn.contract." + chainId) || DEPLOYED[chainId];
   if (saved) { $("contractAddr").value = saved; await useContract(saved); }
   loadHome();
@@ -151,6 +152,7 @@ async function initReadOnly() {
     refreshTotal(); loadHome();
   } catch (e) {
     $("netName").textContent = "offline";
+    setStatus(false, "Network unreachable · connect a wallet");
     show("homeActivity", "bad", "Could not reach the blockchain. Connect MetaMask to continue.");
   }
 }
@@ -423,9 +425,15 @@ async function loadHome() {
   const addr = await contract.getAddress();
   $("homeContract").innerHTML = explorer() ? `<a href="${explorer()}/address/${addr}#code" target="_blank" rel="noopener">${short(addr)}</a>` : `<code>${short(addr)}</code>`;
   $("homeNetwork").textContent = NETWORK_NAMES[chainId] || `chain ${chainId}`;
-  try { $("homeTotal").textContent = (await contract.totalDocuments()).toString(); } catch {}
+  try {
+    const total = (await contract.totalDocuments()).toString();
+    $("homeTotal").textContent = total; $("liveTotal").textContent = total;
+    document.querySelectorAll(".mirror-homeTotal").forEach(e => e.textContent = total);
+  } catch {}
   try {
     const latest = await provider.getBlockNumber();
+    $("liveBlock").textContent = "#" + latest.toLocaleString();
+    setStatus(true, (NETWORK_NAMES[chainId] || `chain ${chainId}`) + " reachable · contract online");
     let events = [];
     for (let i = 0, to = latest; i < 6 && events.length < 8 && to > 0; i++, to -= 10000) {
       const from = Math.max(0, to - 9999);
@@ -440,7 +448,15 @@ async function loadHome() {
     $("homeActivity").innerHTML = `<p class="hint">Recent activity is unavailable from this network provider (${esc(e.shortMessage || e.message)}).</p>`;
   }
 }
-document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => document.querySelector(`.tabs button[data-tab=${b.dataset.goto}]`).click());
+document.querySelectorAll("[data-goto]").forEach(b => b.onclick = e => {
+  e.preventDefault();
+  document.querySelector(`.tabs button[data-tab=${b.dataset.goto}]`).click();
+  $("app").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+function setStatus(ok, text) {
+  for (const id of ["netDot", "footDot"]) { const d = $(id); if (d) { d.classList.toggle("ok", ok); d.classList.toggle("bad", !ok); } }
+  if ($("footStatus")) $("footStatus").textContent = text;
+}
 
 // Start in read-only mode; connecting MetaMask upgrades to full access.
 if (window.ethereum?.selectedAddress) connect().catch(() => initReadOnly()); else initReadOnly();
