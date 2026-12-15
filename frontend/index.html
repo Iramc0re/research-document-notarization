@@ -3,71 +3,165 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ResearchNotary · Research Document Notarization</title>
+  <title>ResearchNotary · Proof of existence for research</title>
+  <meta name="description" content="Notarize research documents, datasets and ML models on Ethereum. Files are hashed in your browser and never uploaded.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="logo">RN</div>
-      <div>
-        <h1>ResearchNotary</h1>
-        <p>Prove a research document existed and has not changed, without uploading it.</p>
-      </div>
+  <!-- ============================================================ NAV -->
+  <header class="nav" id="nav">
+    <a class="logo" href="#top">ResearchNotary<sup>v1</sup></a>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#metrics">Live</a>
+      <a href="#developers">Developers</a>
+    </nav>
+    <div class="nav-right">
+      <span class="net-pill"><i class="dot" id="netDot"></i><span id="netName">connecting…</span></span>
+      <button id="connectBtn" class="btn btn-dark">Connect wallet</button>
     </div>
-    <button id="connectBtn" class="primary">Connect MetaMask</button>
   </header>
 
-  <section class="statusbar">
-    <div><span class="label">Network</span><span id="netName">not connected</span></div>
-    <div><span class="label">Account</span><span id="account" class="mono">–</span></div>
-    <div class="grow">
-      <span class="label">Contract</span>
-      <input id="contractAddr" class="mono" placeholder="0x… deployed ResearchNotary address">
-      <button id="useContractBtn">Use</button>
-      <button id="deployBtn" title="Deploy a fresh copy of the contract from this page">Deploy new</button>
+  <!-- ============================================================ HERO -->
+  <section class="hero" id="top">
+    <canvas id="sphere" aria-hidden="true"></canvas>
+    <div class="wrap hero-inner">
+      <span class="eyebrow">Proof of existence on Ethereum</span>
+      <h1>Notarize research<br>to <span class="rotator"><span id="rotWord">prove</span><span class="rot-bar"></span></span></h1>
+      <p class="lead">Register the SHA-256 fingerprint of a paper, dataset or trained model on the blockchain. Anyone can later check that a copy is unchanged and when it existed. The file never leaves your computer.</p>
+      <div class="cta-row">
+        <button class="btn btn-dark btn-lg" data-goto="register">Register a document <span class="arr">→</span></button>
+        <button class="btn btn-outline btn-lg" data-goto="verify">Verify a document</button>
+      </div>
+      <p class="mono-note">No wallet needed to verify · Sepolia testnet · Source verified on Etherscan</p>
     </div>
-    <div><span class="label">Registered</span><span id="totalDocs">–</span></div>
+    <div class="ticker" aria-label="Key numbers">
+      <div class="ticker-track">
+        <div class="tick"><b id="homeTotal">–</b><span>records on-chain</span></div>
+        <div class="tick"><b>98×</b><span>cheaper for 100 files in one Merkle batch</span></div>
+        <div class="tick"><b>0 B</b><span>of your file uploaded</span></div>
+        <div class="tick"><b>32 B</b><span>stored per document</span></div>
+        <div class="tick"><b>Free</b><span>verification, read-only call</span></div>
+        <div class="tick"><b>12/12</b><span>contract tests passing</span></div>
+      </div>
+    </div>
   </section>
 
-  <nav class="tabs">
-    <button data-tab="home" class="active">Home</button>
-    <button data-tab="register">Register</button>
-    <button data-tab="verify">Verify</button>
-    <button data-tab="version">New version</button>
-    <button data-tab="batch">Project batch</button>
-    <button data-tab="model">ML model provenance</button>
-    <button data-tab="commit">Private (commit-reveal)</button>
-    <button data-tab="coauthor">Co-authors</button>
-    <button data-tab="mine">My documents</button>
-  </nav>
+  <!-- ============================================================ FEATURES -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <span class="eyebrow">Capabilities</span>
+      <h2>Everything a researcher needs.<br><span class="muted">Nothing you have to trust.</span></h2>
+      <div class="feat-list">
+        <article class="feat">
+          <span class="feat-no">01</span>
+          <div class="feat-body"><h3>Instant verification</h3><p>Drop any copy of a file. Your browser re-hashes it and the contract answers whether it matches, who registered it and when. Free, and no wallet needed.</p><button class="link" data-goto="verify">Verify a file →</button></div>
+          <div class="feat-art art-hash"><code>a3f9…c21e</code><code>a3f9…c21e</code><i>✓ match</i></div>
+        </article>
+        <article class="feat">
+          <span class="feat-no">02</span>
+          <div class="feat-body"><h3>Version lineage</h3><p>Link each revision to the previous one. The chain keeps a tamper-proof history from first draft to final submission.</p><button class="link" data-goto="version">Add a version →</button></div>
+          <div class="feat-art art-chain"><span>v1</span><em></em><span>v2</span><em></em><span>v3</span></div>
+        </article>
+        <article class="feat">
+          <span class="feat-no">03</span>
+          <div class="feat-body"><h3>Merkle batch notarization</h3><p>Paper, dataset, code and model go into one Merkle root, so a single transaction covers the whole project. A 100-file project costs about the same as one file.</p><button class="link" data-goto="batch">Notarize a project →</button></div>
+          <div class="feat-art art-tree"><span class="r">root</span><span>h12</span><span>h34</span><span>f1</span><span>f2</span><span>f3</span><span>f4</span></div>
+        </article>
+        <article class="feat">
+          <span class="feat-no">04</span>
+          <div class="feat-body"><h3>ML model provenance</h3><p>Record the model weights together with the dataset, training config and git commit that produced them, so results can be traced and reproduced.</p><button class="link" data-goto="model">Register a model →</button></div>
+          <div class="feat-art art-bars"><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:84%"></i><i style="--w:46%"></i></div>
+        </article>
+        <article class="feat">
+          <span class="feat-no">05</span>
+          <div class="feat-body"><h3>Front-running protection</h3><p>Commit a sealed hash first and reveal it a block later. Nobody watching the mempool can copy your document hash and claim it first.</p><button class="link" data-goto="commit">Register privately →</button></div>
+          <div class="feat-art art-lock"><span>commit</span><span>reveal</span></div>
+        </article>
+        <article class="feat">
+          <span class="feat-no">06</span>
+          <div class="feat-body"><h3>Co-author signatures</h3><p>Co-authors approve their listing by signing an EIP-712 message. The contract checks the signature, so nobody can be added without consent.</p><button class="link" data-goto="coauthor">Add a co-author →</button></div>
+          <div class="feat-art art-sig"><span>✍</span><span>✍</span><span>✍</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
 
-  <main>
-    <!-- REGISTER -->
-    <section id="tab-home" class="panel active">
-      <div class="hero">
-        <h2>Proof of existence and integrity for research</h2>
-        <p>Register the SHA-256 fingerprint of a paper, dataset, invention disclosure or trained model on Ethereum. Anyone can later check that a copy is unmodified and when it existed. The file itself never leaves your computer.</p>
-        <div class="row">
-          <button class="primary" data-goto="verify">Verify a document (no wallet needed)</button>
-          <button data-goto="register">Register a document</button>
+  <!-- ============================================================ HOW IT WORKS (dark) -->
+  <section class="section dark" id="how-it-works">
+    <div class="wrap">
+      <span class="eyebrow">Process</span>
+      <h2>Three steps.<br><span class="muted">Proof that lasts.</span></h2>
+      <div class="process">
+        <div class="steps" id="steps">
+          <button class="step active" data-step="0"><span class="roman">I</span><div><h3>Hash locally</h3><p>Your browser computes the SHA-256 of the file. Change one character and the fingerprint changes completely.</p><i class="bar"><b></b></i></div></button>
+          <button class="step" data-step="1"><span class="roman">II</span><div><h3>Register on-chain</h3><p>The hash, your address and the block time are stored by the ResearchNotary contract. Duplicates are rejected.</p><i class="bar"><b></b></i></div></button>
+          <button class="step" data-step="2"><span class="roman">III</span><div><h3>Verify anytime</h3><p>Anyone re-hashes a copy and checks it on-chain for free, without trusting a central authority.</p><i class="bar"><b></b></i></div></button>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span id="codeName">hash.js</span></div>
+          <pre id="codeBody"></pre>
+          <div class="code-foot"><i class="dot live"></i><span id="codeStatus">Ready</span></div>
         </div>
       </div>
-      <div class="stats">
-        <div class="stat"><span class="num" id="homeTotal">–</span><span class="label">records on-chain</span></div>
-        <div class="stat"><span class="num small" id="homeNetwork">–</span><span class="label">network</span></div>
-        <div class="stat"><span class="num small" id="homeContract">–</span><span class="label">contract (verified source)</span></div>
-      </div>
-      <h3>How it works</h3>
-      <div class="steps">
-        <div><b>1 · Hash locally</b><span>Your browser computes the SHA-256 of the file. Change one character and the hash changes completely.</span></div>
-        <div><b>2 · Register</b><span>The hash, your address and the block time are stored by the ResearchNotary smart contract. Duplicates are rejected.</span></div>
-        <div><b>3 · Verify anytime</b><span>Anyone re-hashes a copy and checks it on-chain, for free, without trusting any authority.</span></div>
-      </div>
-      <h3>Recent registrations</h3>
-      <div id="homeActivity"><p class="hint">Loading…</p></div>
-    </section>
+    </div>
+  </section>
 
+  <!-- ============================================================ LIVE METRICS -->
+  <section class="section" id="metrics">
+    <div class="wrap">
+      <div class="metrics-head">
+        <div>
+          <span class="eyebrow">Live from the chain</span>
+          <h2>Records you<br><span class="muted">can check yourself.</span></h2>
+        </div>
+        <span class="live-badge"><i class="dot live"></i>Live</span>
+      </div>
+      <div class="metric-grid">
+        <div class="metric"><span class="m-label">Records on-chain</span><b id="liveTotal">–</b></div>
+        <div class="metric"><span class="m-label">Latest block</span><b id="liveBlock">–</b></div>
+        <div class="metric"><span class="m-label">Network</span><b class="sm" id="homeNetwork">–</b></div>
+        <div class="metric"><span class="m-label">Contract · verified source</span><b class="sm" id="homeContract">–</b></div>
+      </div>
+      <h3 class="sub-h">Recent registrations</h3>
+      <div id="homeActivity" class="activity"><p class="hint">Loading…</p></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ APP -->
+  <section class="section app-section" id="app">
+    <div class="wrap">
+      <span class="eyebrow">The app</span>
+      <h2>Notarize. Verify.<br><span class="muted">Right here in your browser.</span></h2>
+
+      <div class="app-shell">
+        <div class="statusbar">
+          <div><span class="label">Account</span><span id="account" class="mono">–</span></div>
+          <div><span class="label">Registered</span><span id="totalDocs">–</span></div>
+          <div class="grow">
+            <span class="label">Contract</span>
+            <input id="contractAddr" class="mono" placeholder="0x… deployed ResearchNotary address">
+            <button id="useContractBtn" class="btn btn-sm">Use</button>
+            <button id="deployBtn" class="btn btn-sm" title="Deploy a fresh copy of the contract from this page">Deploy new</button>
+          </div>
+        </div>
+
+        <nav class="tabs">
+          <button data-tab="verify" class="active">Verify</button>
+          <button data-tab="register">Register</button>
+          <button data-tab="version">New version</button>
+          <button data-tab="batch">Project batch</button>
+          <button data-tab="model">ML model</button>
+          <button data-tab="commit">Private (commit-reveal)</button>
+          <button data-tab="coauthor">Co-authors</button>
+          <button data-tab="mine">My documents</button>
+        </nav>
+
+        <main>
     <section id="tab-register" class="panel">
       <h2>Register a document</h2>
       <p class="hint">The file is hashed with SHA-256 inside your browser. Only the 32-byte hash is sent to the blockchain.</p>
@@ -82,7 +176,7 @@
     </section>
 
     <!-- VERIFY -->
-    <section id="tab-verify" class="panel">
+    <section id="tab-verify" class="panel active">
       <h2>Verify a document</h2>
       <p class="hint">Anyone can do this. Re-hash a copy of the file and check it against the chain. Verification is a free read-only call.</p>
       <div class="drop" data-target="verFile">
@@ -206,13 +300,93 @@
       <button id="mineBtn">Refresh</button>
       <table id="mineTable"><thead><tr><th>Title</th><th>Hash</th><th>Type</th><th>Registered</th><th>Versions</th></tr></thead><tbody></tbody></table>
     </section>
-  </main>
+        </main>
+      </div>
+    </div>
+  </section>
 
-  <footer>BAI505A CCA-2 · Problem 13: Research Document Notarization · Contract source in <code>contracts/ResearchNotary.sol</code></footer>
+  <!-- ============================================================ USE CASES (carousel) -->
+  <section class="section" id="use-cases">
+    <div class="wrap">
+      <div class="metrics-head">
+        <div><span class="eyebrow">Use cases</span><h2>Who it is<br><span class="muted">built for.</span></h2></div>
+        <div class="carousel-nav"><button class="btn btn-outline btn-round" id="ucPrev" aria-label="Previous">←</button><span class="mono" id="ucCount">01 / 04</span><button class="btn btn-outline btn-round" id="ucNext" aria-label="Next">→</button></div>
+      </div>
+      <div class="carousel">
+        <blockquote class="uc active"><p>Timestamp every thesis chapter before it goes to the guide. If there is ever a dispute about who wrote what first, the block time settles it.</p><footer><b>Postgraduate student</b><span>Thesis drafts · version lineage</span></footer></blockquote>
+        <blockquote class="uc"><p>Notarize the paper, the dataset and the code as one Merkle batch on submission day. One transaction, and every file can be proven later.</p><footer><b>Research lab</b><span>Project batches · reproducibility</span></footer></blockquote>
+        <blockquote class="uc"><p>Let reviewers check that the reported model is exactly the one trained on the published dataset and code commit.</p><footer><b>ML researcher</b><span>Model provenance</span></footer></blockquote>
+        <blockquote class="uc"><p>Record an invention disclosure privately with commit-reveal, with proof of the date, before anything is made public.</p><footer><b>Innovation cell</b><span>Invention disclosures · commit-reveal</span></footer></blockquote>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECURITY -->
+  <section class="section tint" id="security">
+    <div class="wrap two-col">
+      <div>
+        <span class="eyebrow">Security</span>
+        <h2>Trust is<br>built in.</h2>
+        <p class="lead sm">The contract is small, open and verified on Etherscan. It stores fingerprints, never files, and every rule is enforced on-chain.</p>
+        <div class="badges"><span>SHA-256</span><span>Keccak-256</span><span>EIP-712</span><span>OpenZeppelin 5</span><span>Solidity 0.8</span><span>Etherscan verified</span></div>
+      </div>
+      <div class="sec-cards">
+        <div class="sec-card"><span class="ico">◇</span><div><h3>Files stay private</h3><p>Hashing happens in the browser with the Web Crypto API. Only the 32-byte fingerprint is sent.</p></div></div>
+        <div class="sec-card"><span class="ico">⌁</span><div><h3>Immutable and duplicate-proof</h3><p>A hash can be registered once. Records cannot be edited or deleted, by anyone.</p></div></div>
+        <div class="sec-card"><span class="ico">⊙</span><div><h3>Consent by signature</h3><p>Co-authors are added only with a valid EIP-712 signature, checked by OpenZeppelin ECDSA.</p></div></div>
+        <div class="sec-card"><span class="ico">⧖</span><div><h3>Mempool-safe</h3><p>Commit-reveal with a one-block delay stops anyone from copying a pending registration.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ DEVELOPERS -->
+  <section class="section" id="developers">
+    <div class="wrap two-col">
+      <div>
+        <span class="eyebrow">Developers</span>
+        <h2>Open source.<br><span class="muted">Run it yourself.</span></h2>
+        <p class="lead sm">Clone the repository, run the tests and start a local chain with the web app in a few commands.</p>
+        <div class="dev-links">
+          <a class="btn btn-dark" href="https://github.com/Iramc0re/research-document-notarization" target="_blank" rel="noopener">View on GitHub →</a>
+          <a class="btn btn-outline" href="https://sepolia.etherscan.io/address/0x1E26A98EDFBb7A0db8149FD23a9373860e1b69E9#code" target="_blank" rel="noopener">Contract source</a>
+        </div>
+      </div>
+      <div class="code-card light">
+        <div class="code-head"><span class="pm-tabs"><button class="active" data-pm="npm">npm</button><button data-pm="yarn">yarn</button><button data-pm="pnpm">pnpm</button></span><button class="copy" id="copyCmd">Copy</button></div>
+        <pre id="pmBody"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CTA -->
+  <section class="section cta" id="cta">
+    <div class="wrap center">
+      <h2>Ready to protect<br><span class="muted">your research?</span></h2>
+      <p class="lead">Verify a copy for free, or register your first document in under a minute.</p>
+      <div class="cta-row center">
+        <button class="btn btn-dark btn-lg" data-goto="register">Register a document <span class="arr">→</span></button>
+        <button class="btn btn-outline btn-lg" data-goto="verify">Verify a document</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ FOOTER -->
+  <footer class="footer">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div class="foot-brand"><a class="logo" href="#top">ResearchNotary<sup>v1</sup></a><p>Proof of existence and integrity for research documents, datasets and models.</p></div>
+        <div><h4>App</h4><a href="#app" data-goto="verify">Verify</a><a href="#app" data-goto="register">Register</a><a href="#app" data-goto="batch">Project batch</a><a href="#app" data-goto="model">ML model</a></div>
+        <div><h4>Contract</h4><a href="https://sepolia.etherscan.io/address/0x1E26A98EDFBb7A0db8149FD23a9373860e1b69E9" target="_blank" rel="noopener">Etherscan</a><a href="https://sepolia.etherscan.io/address/0x1E26A98EDFBb7A0db8149FD23a9373860e1b69E9#code" target="_blank" rel="noopener">Verified source</a><a href="https://github.com/Iramc0re/research-document-notarization/blob/main/contracts/ResearchNotary.sol" target="_blank" rel="noopener">ResearchNotary.sol</a></div>
+        <div><h4>Project</h4><a href="https://github.com/Iramc0re/research-document-notarization" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/Iramc0re/research-document-notarization#readme" target="_blank" rel="noopener">README</a><span>BAI505A · CCA-2 · Problem 13</span></div>
+      </div>
+      <div class="foot-bottom"><span>© 2026 ResearchNotary · Blockchain Technology case study</span><span class="status"><i class="dot" id="footDot"></i><span id="footStatus">Checking network…</span></span></div>
+    </div>
+  </footer>
 
   <div id="toast"></div>
   <script src="vendor/ethers.umd.min.js"></script>
   <script src="contract.js"></script>
   <script src="app.js"></script>
+  <script src="ui.js"></script>
 </body>
 </html>

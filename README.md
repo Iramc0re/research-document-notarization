@@ -116,6 +116,8 @@ scripts/                        compile, local chain, deploy, gas report, notary
 test/                           contract tests and browser e2e test
 docs/figures/                   architecture, transaction flow, commit-reveal/Merkle diagrams
 docs/gas-report.md              gas numbers
+docs/report/                    case study report (PDF and Word)
+docs/screenshots/sepolia/       Sepolia test screenshots (Remix + Etherscan)
 ```
 
 ## Future scope
